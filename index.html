@@ -530,6 +530,7 @@ footer nav a{padding:8px 4px}
     <a href="#join">Join</a><a href="#tables">Tables</a><a href="#menu">Menu</a><a href="#how">How it works</a><a href="#faq">FAQ</a>
   </nav>
   <p>Food4Fun Café — a free, picture-only online restaurant by SXNDHU, Surrey BC. Open worldwide · Guest ID only · No real food delivered · Hosting cost: $0.</p>
+<div id="visitorPortal" style="margin-top:14px;font-size:.78rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px">👥 Visitors: <b id="visitorCount">…</b> total · <b id="visitorToday">…</b> today <span style="opacity:.75">(real count, counted once per visit)</span></div>
 </footer>
 </div>
 
@@ -746,7 +747,7 @@ function findGuest(id){
  return null;
 }
 function joinSeat(ti,si){
- if(!state.id){requireId('join a table');return;}
+ if(!(state.id&&state.saved)){requireId('join a table — save your guest ID first');return;}
  var t=tables[ti];
  if(!t||si<0||si>3)return;
  if(t.seats[si]){toast('That seat just filled — tap a + on a free seat.');return;}
@@ -758,7 +759,7 @@ function joinSeat(ti,si){
  document.getElementById('chatSection').scrollIntoView({behavior:'smooth'});
 }
 function joinTable(ti){
- if(!state.id){requireId('join a table');return;}
+ if(!(state.id&&state.saved)){requireId('join a table — save your guest ID first');return;}
  var idx=tables[ti].seats.indexOf(null);
  if(idx===-1){toast('That table is full — pick another.');return;}
  joinSeat(ti,idx);
@@ -796,7 +797,7 @@ function renderMenu(){
  });
 }
 function orderDish(m){
- if(!state.id){requireId('order food pictures');return;}
+ if(!(state.id&&state.saved)){requireId('order food — save your guest ID first');return;}
  document.getElementById('traySection').classList.remove('hidden');
  var f=document.createElement('figure');f.innerHTML='<img src="'+m.img+'" alt="'+m.alt+'"><figcaption>'+shortDish(m.n)+'</figcaption>';
  document.getElementById('tray').appendChild(f);
@@ -867,6 +868,21 @@ document.getElementById('chatInput').addEventListener('input',function(e){
  else setTyping(state.id,false);
 });
 renderMenu();renderAll();
+</script>
+<script>
+(function(){var base='https://abacus.jasoncameron.dev';var today=new Date().toISOString().slice(0,10);
+function show(id,v){var e=document.getElementById(id);if(e&&typeof v==='number')e.textContent=v.toLocaleString();}
+function get(path,id){fetch(base+path).then(function(r){return r.json()}).then(function(d){show(id,d.value)}).catch(function(){var e=document.getElementById(id);if(e)e.textContent='—';});}
+try{
+ if(!sessionStorage.getItem('f4f-counted')){sessionStorage.setItem('f4f-counted','1');
+  get('/hit/food4funcafe/visitors','visitorCount');
+  get('/hit/food4funcafe/visitors-'+today,'visitorToday');
+ }else{
+  get('/get/food4funcafe/visitors','visitorCount');
+  get('/get/food4funcafe/visitors-'+today,'visitorToday');
+ }
+}catch(e){get('/hit/food4funcafe/visitors','visitorCount');get('/hit/food4funcafe/visitors-'+today,'visitorToday');}
+})();
 </script>
 </body>
 </html>
