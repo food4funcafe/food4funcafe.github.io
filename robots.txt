@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://sxndhu604.github.io/food4fun-cafe/sitemap.xml
