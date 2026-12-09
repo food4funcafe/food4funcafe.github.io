@@ -381,7 +381,7 @@ footer nav a{padding:8px 4px}
     </div>
 
     <div id="photoPane" class="hidden">
-      <p class="sub" style="margin-top:0">Upload a photo — it previews here and shows at your table seat and in chat. It stays in this browser tab only; nothing is uploaded to a server.</p>
+      <p class="sub" style="margin-top:0">Upload a photo — it previews here and shows at your table seat and in chat. A small copy shows live at your seat and in chat while you are here.</p>
       <div class="portal-row">
         <div class="avatpreview" id="photoPreview"></div>
         <label style="display:inline-block">
@@ -444,7 +444,7 @@ footer nav a{padding:8px 4px}
 
 <section id="tables"><img src="assets/tables.jpg" alt="Guests enjoying cafe tables" style="width:100%;max-height:420px;object-fit:cover;border-radius:24px">
   <h2>The floor — 4 tables</h2>
-  <p class="sub">The named guests below are <strong>demo guests</strong>, seated so you can see exactly how the floor, profiles and chat look. Tap any guest's face to open their profile — and tap <strong>your own photo</strong> at a table to edit your profile. Tap the <strong>+ on any free seat</strong> to sit in that exact seat, or tap <strong>Join table</strong> and the first free seat is yours — your photo or avatar takes the seat, and the little table chat opens right under the floor. Both ways need your guest ID first. When anyone is typing, animated dots bubble over their avatar. <strong>When anyone orders, their dish is served right in front of their seat</strong> — order a pizza and a pizza appears in front of you; order a drink and a filled glass appears instead.</p>
+  <p class="sub"><strong>Live floor:</strong> real guests on other phones appear here in real time. Tap any guest's face to open their profile — and tap <strong>your own photo</strong> at a table to edit your profile. Tap the <strong>+ on any free seat</strong> to sit in that exact seat, or tap <strong>Join table</strong> and the first free seat is yours — your photo or avatar takes the seat, and the little table chat opens right under the floor. Both ways need your guest ID first. When anyone is typing, animated dots bubble over their avatar. <strong>When anyone orders, their dish is served right in front of their seat</strong> — order a pizza and a pizza appears in front of you; order a drink and a filled glass appears instead.</p>
   <div class="tables" id="tablesGrid"></div>
 
   <div class="tablebot hidden" id="chatSection">
@@ -493,7 +493,7 @@ footer nav a{padding:8px 4px}
   <details><summary>Will food arrive at my home?</summary><p>No — this is a virtual café. Your order is served at your virtual table, for fun and conversation.</p></details>
   <details><summary>Who can join?</summary><p>Anyone, from any country, who finds this page in search. No sign-up, no email, no verification — a guest ID is all you need.</p></details>
   <details><summary>What do people see about me?</summary><p>At a table and in chat: only your face (photo or avatar) and display name. Your bio and links appear only when someone opens your profile.</p></details>
-  <details><summary>Does my photo or guest ID get saved?</summary><p>No. Your photo, avatar, bio and ID live only in this browser tab for this visit and disappear when you close it.</p></details>
+  <details><summary>Does my photo or guest ID get saved?</summary><p>Your name, avatar, bio and guest ID are shared live with guests at the café while you are here, and disappear shortly after you leave.</p></details>
 </section>
 
 <section>
@@ -512,7 +512,7 @@ footer nav a{padding:8px 4px}
       <ul>
         <li>Keep “virtual café” clear everywhere so guests know orders stay at their table.</li>
         <li>Table chat between strangers needs moderation rules before it scales beyond demo size.</li>
-        <li>Live chat between different people's phones needs a free chat backend later; this page's chat works within your own visit.</li>
+        <li>Live tables, chat and orders sync between phones in real time.</li>
         <li>Food4Fun Café is the name now — keep it identical everywhere you post the link, so search results stay consistent.</li>
       </ul>
     </div>
@@ -551,7 +551,9 @@ footer nav a{padding:8px 4px}
 var OUTFITS=['#e8500a','#0e7c74','#7c3aed','#d6336c','#1c6dd9','#e3a008','#222222','#2f9e44'];
 var SKINS=['#ffe0bd','#f1c27d','#e0ac69','#c68642','#8d5524','#5c3836'];
 var state={name:'Guest',id:'',mode:'avatar',photo:null,saved:false,
- avatar:{body:'female',outfit:OUTFITS[0],skin:SKINS[1],hair:'long',extra:'none'},table:-1,seat:-1};
+ avatar:{body:'female',outfit:OUTFITS[0],skin:SKINS[1],hair:'long',extra:'none'},table:-1,seat:-1,orders:[],joinedAt:0,photoThumb:null};
+var myUid='u'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 
 function avatarSVG(a,size){
  var hairLong=a.hair==='long',turban=a.hair==='turban',bun=a.hair==='bun';
@@ -573,26 +575,20 @@ function avatarSVG(a,size){
  s+='</svg>';return s;
 }
 function faceHTML(person){
- if(person.photo)return '<img src="'+person.photo+'" alt="">';
+ if(person.photo&&/^data:image\//.test(person.photo))return '<img src="'+person.photo+'" alt="">';
  return avatarSVG(person.avatar);
 }
-function myPerson(){return {name:state.name,id:state.id,photo:state.mode==='photo'?state.photo:null,avatar:state.avatar,bio:bioVal(),links:myLinks()};}
+function myPerson(){return {name:state.name,id:state.id,uid:myUid,photo:state.mode==='photo'?(state.photoThumb||state.photo):null,avatar:state.avatar,bio:bioVal(),links:myLinks(),orders:state.orders};}
 function bioVal(){return document.getElementById('bioInput').value.trim();}
 function myLinks(){var L=[];var m=[['Spotify','linkSpotify'],['YouTube','linkYoutube'],['Instagram','linkInstagram'],['Website','linkWebsite']];
  m.forEach(function(x){var v=document.getElementById(x[1]).value.trim();if(v)L.push({label:x[0],url:v});});return L;}
 
-var guests={
- arjun:{name:'Arjun',id:'G-3118',country:'India',avatar:{body:'male',outfit:'#1c6dd9',skin:'#c68642',hair:'short',extra:'shades'},bio:'Foodie from Delhi. Here for biryani and Punjabi music talk.',links:[{label:'Instagram',url:'https://instagram.com'}]},
- sofia:{name:'Sofia',id:'G-9024',country:'Spain',avatar:{body:'female',outfit:'#d6336c',skin:'#ffe0bd',hair:'long',extra:'earring'},bio:'Tapas fan trying every dish on the menu. Say hola!',links:[]},
- harpreet:{name:'Harpreet',id:'G-6041',country:'Canada',avatar:{body:'male',outfit:'#e8500a',skin:'#e0ac69',hair:'turban',extra:'none'},bio:'Surrey local. Butter chicken loyalist.',links:[{label:'Website',url:'https://sxndhu.ca'}]},
- yuki:{name:'Yuki',id:'G-7712',country:'Japan',avatar:{body:'female',outfit:'#7c3aed',skin:'#ffe0bd',hair:'bun',extra:'none'},bio:'Collecting dessert from every table.',links:[]},
- marco:{name:'Marco',id:'G-5510',country:'Italy',avatar:{body:'male',outfit:'#2f9e44',skin:'#f1c27d',hair:'short',extra:'none'},bio:'Pizza purist. Rates every pizza out of 10.',links:[]},
- amara:{name:'Amara',id:'G-2087',country:'Nigeria',avatar:{body:'female',outfit:'#e3a008',skin:'#5c3836',hair:'long',extra:'earring'},bio:'Here for the lassi and long conversations.',links:[]}
-};
+var guests={};
+var remoteGuests={};
 var tables=[
- {name:'Table 1 · Window',seats:[guests.arjun,guests.sofia,null,null]},
- {name:'Table 2 · Garden',seats:[guests.harpreet,guests.yuki,guests.marco,null]},
- {name:'Table 3 · Lantern',seats:[guests.amara,null,null,null]},
+ {name:'Table 1 · Window',seats:[null,null,null,null]},
+ {name:'Table 2 · Garden',seats:[null,null,null,null]},
+ {name:'Table 3 · Lantern',seats:[null,null,null,null]},
  {name:'Table 4 · Open',seats:[null,null,null,null]}
 ];
 var menu=[
@@ -622,7 +618,7 @@ function dishIconSVG(kind){
  return '<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Curry bowl"><path d="M7 25 L41 25 L37 40 Q36 43 32 43 L16 43 Q12 43 11 40 Z" fill="#e8500a"/><ellipse cx="24" cy="25" rx="17" ry="4" fill="#ffb020"/><ellipse cx="24" cy="24.4" rx="12" ry="2.8" fill="#d96c06"/><circle cx="19" cy="24" r="1.7" fill="#2f9e44"/><circle cx="28" cy="25" r="1.7" fill="#fff"/><circle cx="24" cy="23" r="1.3" fill="#d63a2f"/></svg>';}
 function shortDish(name){return name||'';}
 /* Food sitting on each table, keyed "tableIdx-seatIdx" — in front of that seat's guest */
-var tableFood={'0-0':[{kind:'curry',label:'Butter Chicken'}],'0-1':[{kind:'drink',label:'Mango Lassi'}],'1-0':[{kind:'biryani',label:'Biryani'}],'1-2':[{kind:'pizza',label:'Pizza'}],'2-0':[{kind:'drink',label:'Mango Lassi'}]};
+var tableFood={};
 function foodPopsHTML(ti,t){
  var h='';
  t.seats.forEach(function(s,si){
@@ -632,15 +628,13 @@ function foodPopsHTML(ti,t){
    var off=(ii-(items.length-1)/2)*36;
    var shift=(si===0||si===2)?('transform:translate(calc(-50% + '+off+'px),-50%)'):('transform:translate(-50%,calc(-50% + '+off+'px))');
    var hot=(it.kind==='curry'||it.kind==='biryani'||it.kind==='pasta'||it.kind==='pizza');
-   h+='<figure class="foodpop fp-s'+si+'" style="'+shift+'" aria-label="'+it.label+' ordered by '+s.name+'"><span class="plate">'+(hot?'<span class="steam" aria-hidden="true"><i></i><i></i><i></i></span>':'')+dishIconSVG(it.kind)+'</span><figcaption>'+it.label+'</figcaption></figure>';
+   h+='<figure class="foodpop fp-s'+si+'" style="'+shift+'" aria-label="'+esc(it.label)+' ordered by '+esc(s.name)+'"><span class="plate">'+(hot?'<span class="steam" aria-hidden="true"><i></i><i></i><i></i></span>':'')+dishIconSVG(it.kind)+'</span><figcaption>'+esc(it.label)+'</figcaption></figure>';
   });
  });
  return h;
 }
-var chats={0:[['arjun','That butter chicken? 10/10.'],['sofia','Order the lassi too, trust me.']],
-1:[['harpreet','Welcome to the garden table!'],['yuki','Cake for dessert, always.'],['marco','Pizza here is a solid 9.']],
-2:[['amara','Quiet table, best conversations. Pull up a seat.']],3:[]};
-var replies=['Nice! What are you ordering?','Welcome to the table — good pick.','That dish looks amazing here.','Hello from my side of the world!'];
+var chats={0:[],1:[],2:[],3:[]};
+var seenMsg={};
 var typingMap={};var myTypeTimer=null;
 function defaultStatus(){
  if(state.table<0)return 'Pick a table to start chatting';
@@ -655,7 +649,7 @@ function renderBotHead(){
 }
 function updateTypingUI(){
  var ids=Object.keys(typingMap);
- var names=ids.map(function(id){if(id===state.id)return 'You';var p=findGuest(id);return p?p.name:'Guest';});
+ var names=ids.map(function(id){if(id===myUid)return 'You';var p=remoteGuests[id];return p?p.name:'Guest';});
  var row=document.getElementById('typingRow');
  if(names.length){
   row.classList.remove('hidden');
@@ -667,7 +661,7 @@ function updateTypingUI(){
 function setTyping(id,on){
  if(!id)return;
  if(on)typingMap[id]=1;else delete typingMap[id];
- var el=document.querySelector('#tablesGrid [data-guest="'+id+'"]');
+ var el=document.querySelector('#tablesGrid [data-uid="'+id+'"]');
  if(el)el.classList.toggle('typing',!!on);
  updateTypingUI();
 }
@@ -701,7 +695,7 @@ function renderPortal(){
 }
 function saveProfile(){
  if(!state.id)state.id='G-'+Math.floor(1000+Math.random()*9000);
- state.saved=true;renderAll();
+ state.saved=true;renderAll();publishPresence();
  toast('Saved! Guest ID '+state.id+' — form closed. Tap your photo to edit anytime.');
 }
 function editProfile(){
@@ -727,8 +721,8 @@ function renderTables(){
   var taken=t.seats.filter(Boolean).length;
   var h='<h3>'+t.name+'<span class="seatcount">'+taken+'/4 seated · '+(4-taken)+' free</span></h3><div class="floor"><div class="desk">TABLE '+(ti+1)+'</div>';
   t.seats.forEach(function(s,si){
-   if(s&&state.id&&s.id===state.id)h+='<button type="button" class="seat taken own s'+si+'" data-guest="'+s.id+'" aria-label="Edit your profile"><span class="typebubble" aria-hidden="true"><i></i><i></i><i></i></span><span class="editbadge" aria-hidden="true">✎</span><span class="face">'+faceHTML(s)+'</span><span>'+s.name+' · Edit</span></button>';
-   else if(s)h+='<button type="button" class="seat taken s'+si+'" data-guest="'+s.id+'" aria-label="Open profile of '+s.name+'"><span class="typebubble" aria-hidden="true"><i></i><i></i><i></i></span><span class="face">'+faceHTML(s)+'</span><span>'+s.name+'</span></button>';
+   if(s&&state.id&&s.id===state.id)h+='<button type="button" class="seat taken own s'+si+'" data-guest="'+esc(s.id)+'" data-uid="'+esc(s.uid||myUid)+'" aria-label="Edit your profile"><span class="typebubble" aria-hidden="true"><i></i><i></i><i></i></span><span class="editbadge" aria-hidden="true">✎</span><span class="face">'+faceHTML(s)+'</span><span>'+s.name+' · Edit</span></button>';
+   else if(s)h+='<button type="button" class="seat taken s'+si+'" data-guest="'+esc(s.id)+'" data-uid="'+esc(s.uid||'')+'" aria-label="Open profile of '+esc(s.name)+'"><span class="typebubble" aria-hidden="true"><i></i><i></i><i></i></span><span class="face">'+faceHTML(s)+'</span><span>'+s.name+'</span></button>';
    else h+='<button type="button" class="seat empty s'+si+'" data-seat-join="'+ti+'-'+si+'" aria-label="Sit at '+t.name+', seat '+(si+1)+' — free seat"><span class="face" aria-hidden="true">+</span><span>Tap to sit</span></button>';
   });
   h+=foodPopsHTML(ti,t);
@@ -738,12 +732,12 @@ function renderTables(){
  });
  grid.querySelectorAll('[data-join]').forEach(function(b){b.onclick=function(){joinTable(parseInt(b.dataset.join,10));};});
  grid.querySelectorAll('[data-seat-join]').forEach(function(b){b.onclick=function(){var parts=b.dataset.seatJoin.split('-');joinSeat(parseInt(parts[0],10),parseInt(parts[1],10));};});
- grid.querySelectorAll('[data-guest]').forEach(function(b){b.onclick=function(){if(state.id&&b.dataset.guest===state.id){editProfile();}else{openProfile(findGuest(b.dataset.guest));}};});
- Object.keys(typingMap).forEach(function(id){var el=grid.querySelector('[data-guest="'+id+'"]');if(el)el.classList.add('typing');});
+ grid.querySelectorAll('[data-guest]').forEach(function(b){b.onclick=function(){if(b.dataset.uid===myUid){editProfile();}else{openProfile(remoteGuests[b.dataset.uid]||findGuest(b.dataset.guest));}};});
+ Object.keys(typingMap).forEach(function(id){var el=grid.querySelector('[data-uid="'+id+'"]');if(el)el.classList.add('typing');});
 }
 function findGuest(id){
  if(id===state.id)return myPerson();
- for(var k in guests)if(guests[k].id===id)return guests[k];
+ for(var k in remoteGuests)if(remoteGuests[k].id===id)return remoteGuests[k];
  return null;
 }
 function joinSeat(ti,si){
@@ -751,11 +745,11 @@ function joinSeat(ti,si){
  var t=tables[ti];
  if(!t||si<0||si>3)return;
  if(t.seats[si]){toast('That seat just filled — tap a + on a free seat.');return;}
- if(state.table>-1){var old=tables[state.table];for(var i=0;i<4;i++)if(old.seats[i]&&old.seats[i].id===state.id){old.seats[i]=null;delete tableFood[state.table+'-'+i];}}
+ if(state.table!==ti)state.orders=[];state.joinedAt=Date.now();
  t.seats[si]=myPerson();state.table=ti;state.seat=si;renderAll();
  document.getElementById('chatSection').classList.remove('hidden');
  document.getElementById('chatTitle').textContent=tables[ti].name+' — chat';
- renderChat();toast('You sat at '+tables[ti].name+', seat '+(si+1)+'. Say hello!');
+ renderChat();publishPresence();toast('You sat at '+tables[ti].name+', seat '+(si+1)+'. Say hello!');
  document.getElementById('chatSection').scrollIntoView({behavior:'smooth'});
 }
 function joinTable(ti){
@@ -768,9 +762,9 @@ function renderChat(){
  renderBotHead();
  var log=document.getElementById('chatLog');log.innerHTML='';
  (chats[state.table]||[]).forEach(function(m){
-  var p=m[0]==='me'?myPerson():guests[m[0]];
-  var d=document.createElement('div');d.className='msg'+(m[0]==='me'?' me':'');
-  d.innerHTML='<span class="face">'+(p?faceHTML(p):'')+'</span><div class="bubble"><b>'+(p?p.name:'Guest')+'</b><p></p></div>';
+  var p=m[0];
+  var d=document.createElement('div');d.className='msg'+((p&&p.uid===myUid)?' me':'');
+  d.innerHTML='<span class="face">'+(p?faceHTML(p):'')+'</span><div class="bubble"><b>'+esc(p?p.name:'Guest')+'</b><p></p></div>';
   d.querySelector('p').textContent=m[1];log.appendChild(d);
  });
  log.scrollTop=log.scrollHeight;
@@ -779,12 +773,11 @@ function openProfile(p){
  if(!p)return;
  document.getElementById('pFace').innerHTML=faceHTML(p);
  document.getElementById('pName').textContent=p.name+(p.country?' · '+p.country:'');
- var isDemo=false;for(var k2 in guests)if(guests[k2]===p)isDemo=true;
- document.getElementById('pId').textContent='Guest ID '+(p.id?p.id:'not created yet')+(isDemo?' · Demo guest':'');
+ document.getElementById('pId').textContent='Guest ID '+(p.id?p.id:'not created yet');
  document.getElementById('pBio').textContent=p.bio?p.bio:'No bio yet.';
  var L=document.getElementById('pLinks');L.innerHTML='';
- (p.links||[]).forEach(function(l){var a=document.createElement('a');a.href=l.url;a.target='_blank';a.rel='noopener';a.textContent='🔗 '+l.label+' — '+l.url.replace(/^https?:\/\//,'');L.appendChild(a);});
- if(!(p.links&&p.links.length))L.innerHTML='<p style="color:var(--muted);text-align:center">No links added.</p>';
+ (p.links||[]).filter(function(l){return /^https?:\/\//i.test(l.url||'');}).forEach(function(l){var a=document.createElement('a');a.href=l.url;a.target='_blank';a.rel='noopener';a.textContent='🔗 '+l.label+' — '+l.url.replace(/^https?:\/\//,'');L.appendChild(a);});
+ if(!L.children.length)L.innerHTML='<p style="color:var(--muted);text-align:center">No links added.</p>';
  document.getElementById('pEditBtn').classList.toggle('hidden',!(state.id&&p.id===state.id));
  document.getElementById('profileModal').classList.add('open');
 }
@@ -818,8 +811,9 @@ function orderDish(m){
    tableFood[key]=tableFood[key].filter(function(it){return it.kind!==kind;});
    tableFood[key].push({kind:kind,label:label});
    if(tableFood[key].length>3)tableFood[key].shift();
-   state.seat=si;
-   chats[state.table].push(['me','Ordered the '+m.n+' 📸']);
+   state.seat=si;state.orders=tableFood[key].slice();
+   pushChat(state.table,myPerson(),'Ordered the '+m.n+' 🍽️');
+   publishChat(state.table,'Ordered the '+m.n+' 🍽️');publishPresence();
    renderAll();
    toast(kind==='drink'?('Your drink is on the table — animated glass in front of you!'):('Your '+label+' is on the table — animated icon in front of you!'));
    document.getElementById('tables').scrollIntoView({behavior:'smooth'});
@@ -848,25 +842,156 @@ document.getElementById('tabAvatar').onclick=function(){showPane(false);};
 function showPane(photo){document.getElementById('photoPane').classList.toggle('hidden',!photo);document.getElementById('avatarPane').classList.toggle('hidden',photo);document.getElementById('tabPhoto').classList.toggle('on',photo);document.getElementById('tabAvatar').classList.toggle('on',!photo);if(!photo){state.mode='avatar';renderAll();}}
 document.getElementById('photoInput').addEventListener('change',function(e){
  var f=e.target.files&&e.target.files[0];if(!f)return;
- var r=new FileReader();r.onload=function(){state.photo=r.result;document.getElementById('usePhotoBtn').disabled=false;renderPortal();};r.readAsDataURL(f);
+ var r=new FileReader();r.onload=function(){state.photo=r.result;document.getElementById('usePhotoBtn').disabled=false;renderPortal();
+  var im=new Image();im.onload=function(){var c=document.createElement('canvas');c.width=c.height=96;var x=c.getContext('2d');var m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,96,96);state.photoThumb=c.toDataURL('image/jpeg',0.72);publishPresence();};im.src=r.result;};r.readAsDataURL(f);
 });
 document.getElementById('usePhotoBtn').onclick=function(){if(state.photo){state.mode='photo';renderAll();toast('Profile photo set — it shows at your seat and in chat.');}};
 ['bioInput','linkSpotify','linkYoutube','linkInstagram','linkWebsite'].forEach(function(id){document.getElementById(id).addEventListener('input',function(){if(state.table>-1)renderTables();});});
 document.getElementById('chatForm').addEventListener('submit',function(e){
  e.preventDefault();var v=document.getElementById('chatInput').value.trim();if(!v||state.table<0)return;
- document.getElementById('chatInput').value='';setTyping(state.id,false);if(myTypeTimer){clearTimeout(myTypeTimer);myTypeTimer=null;}
- chats[state.table].push(['me',v]);renderChat();
- var seated=tables[state.table].seats.filter(function(s){return s&&s.id!==state.id;});
- if(seated.length){var g=seated[Math.floor(Math.random()*seated.length)];var key=null;for(var k in guests)if(guests[k]===g)key=k;
-  var tbl=state.table;
-  setTimeout(function(){setTyping(g.id,true);},450);
-  setTimeout(function(){setTyping(g.id,false);chats[tbl].push([key,replies[Math.floor(Math.random()*replies.length)]]);if(state.table===tbl)renderChat();},2100);}
+ if(!(state.id&&state.saved)){requireId('chat — save your guest ID first');return;}
+ document.getElementById('chatInput').value='';setTyping(myUid,false);publishTyping(false);if(myTypeTimer){clearTimeout(myTypeTimer);myTypeTimer=null;}
+ pushChat(state.table,myPerson(),v);publishChat(state.table,v);renderChat();
 });
 document.getElementById('chatInput').addEventListener('input',function(e){
  if(state.table<0)return;
- if(e.target.value.trim()){setTyping(state.id,true);if(myTypeTimer)clearTimeout(myTypeTimer);myTypeTimer=setTimeout(function(){setTyping(state.id,false);},1600);}
- else setTyping(state.id,false);
+ if(e.target.value.trim()){setTyping(myUid,true);publishTyping(true);if(myTypeTimer)clearTimeout(myTypeTimer);myTypeTimer=setTimeout(function(){setTyping(myUid,false);publishTyping(false);},1600);}
+ else setTyping(myUid,false);publishTyping(false);
 });
+/* ===== Live realtime: public MQTT over WebSocket, no signup, instant push ===== */
+var RT_TOPIC='food4funcafe/v1/';
+var RT_BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/'];
+var rtClients=[];
+function rtEncStr(str){var b=new TextEncoder().encode(str);var o=new Uint8Array(2+b.length);o[0]=b.length>>8;o[1]=b.length&255;o.set(b,2);return o;}
+function rtPacket(type,body){var len=body.length,head=[type];do{var d=len%128;len=Math.floor(len/128);if(len>0)d|=128;head.push(d);}while(len>0);var o=new Uint8Array(head.length+body.length);o.set(head,0);o.set(body,head.length);return o;}
+function rtPublish(topic,payload,retain){
+ var t=rtEncStr(topic),b=new TextEncoder().encode(payload);
+ var body=new Uint8Array(t.length+b.length);body.set(t,0);body.set(b,t.length);
+ var pkt=rtPacket(retain?0x31:0x30,body);
+ rtClients.forEach(function(c){if(c.ready&&c.ws.readyState===1)c.ws.send(pkt);});
+}
+function rtSubscribe(c){
+ var topics=[RT_TOPIC+'presence/+',RT_TOPIC+'chat/+',RT_TOPIC+'typing/+'];
+ var parts=[new Uint8Array([0,1])];
+ topics.forEach(function(t){var e=rtEncStr(t);var p=new Uint8Array(e.length+1);p.set(e,0);p[e.length]=0;parts.push(p);});
+ var total=parts.reduce(function(a,p){return a+p.length;},0),body=new Uint8Array(total),off=0;
+ parts.forEach(function(p){body.set(p,off);off+=p.length;});
+ c.ws.send(rtPacket(0x82,body));
+}
+function rtConnectOne(url){
+ var c={url:url,ws:null,buf:new Uint8Array(0),ready:false,retry:1000,ping:null};
+ rtClients.push(c);
+ (function connect(){
+  try{c.ws=new WebSocket(url,'mqtt');}catch(e){setTimeout(connect,c.retry);return;}
+  c.ws.binaryType='arraybuffer';
+  c.ws.onopen=function(){
+   var vh=rtEncStr('MQTT'),cid=rtEncStr('f4f-'+myUid+'-'+Math.random().toString(36).slice(2,6));
+   var body=new Uint8Array(vh.length+4+cid.length);
+   body.set(vh,0);body[vh.length]=4;body[vh.length+1]=0x02;body[vh.length+2]=0;body[vh.length+3]=30;
+   body.set(cid,vh.length+4);
+   c.ws.send(rtPacket(0x10,body));
+  };
+  c.ws.onmessage=function(ev){
+   var chunk=new Uint8Array(ev.data);
+   var merged=new Uint8Array(c.buf.length+chunk.length);merged.set(c.buf,0);merged.set(chunk,c.buf.length);c.buf=merged;
+   while(c.buf.length>=2){
+    var mult=1,len=0,idx=1,digit;
+    do{if(idx>=c.buf.length)return;digit=c.buf[idx++];len+=(digit&127)*mult;mult*=128;}while(digit&128);
+    if(c.buf.length<idx+len)return;
+    var type=c.buf[0]>>4,body=c.buf.slice(idx,idx+len);
+    c.buf=c.buf.slice(idx+len);
+    if(type===2){c.ready=true;c.retry=1000;rtSubscribe(c);publishPresence();
+     if(c.ping)clearInterval(c.ping);
+     c.ping=setInterval(function(){if(c.ws.readyState===1)c.ws.send(new Uint8Array([0xC0,0]));},20000);
+    }else if(type===3){
+     var tl=(body[0]<<8)|body[1];
+     var topic=new TextDecoder().decode(body.slice(2,2+tl));
+     var payload=new TextDecoder().decode(body.slice(2+tl));
+     rtHandle(topic,payload);
+    }
+   }
+  };
+  c.ws.onclose=function(){c.ready=false;if(c.ping)clearInterval(c.ping);setTimeout(connect,c.retry);c.retry=Math.min(c.retry*2,8000);};
+  c.ws.onerror=function(){try{c.ws.close();}catch(e){}};
+ })();
+}
+function litePerson(){var p=myPerson();return {name:p.name,id:p.id,uid:myUid,photo:(p.photo&&p.photo.length<40000)?p.photo:null,avatar:p.avatar,bio:p.bio,links:p.links};}
+function publishPresence(){
+ if(!(state.id&&state.saved))return;
+ var p=litePerson();
+ p.table=state.table;p.seat=state.seat;p.orders=state.orders;p.joinedAt=state.joinedAt||Date.now();p.ts=Date.now();
+ rtPublish(RT_TOPIC+'presence/'+myUid,JSON.stringify(p),true);
+}
+function pushChat(ti,person,text,mid){
+ if(mid){if(seenMsg[mid])return false;seenMsg[mid]=1;}
+ chats[ti].push([person,text]);
+ if(chats[ti].length>80)chats[ti].shift();
+ return true;
+}
+function publishChat(ti,text){
+ var mid=myUid+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
+ seenMsg[mid]=1;
+ rtPublish(RT_TOPIC+'chat/'+ti,JSON.stringify({mid:mid,person:litePerson(),text:text,ts:Date.now()}),false);
+}
+var lastTypingPub=0;
+function publishTyping(on){
+ var now=Date.now();if(on&&now-lastTypingPub<1200)return;lastTypingPub=now;
+ if(state.table<0)return;
+ rtPublish(RT_TOPIC+'typing/'+state.table,JSON.stringify({uid:myUid,on:!!on,ts:now}),false);
+}
+function rebuildTables(){
+ var now=Date.now();
+ tables.forEach(function(t){t.seats=[null,null,null,null];});
+ tableFood={};
+ var claimants=[];
+ Object.keys(remoteGuests).forEach(function(uid){var g=remoteGuests[uid];if(now-g.ts<15000&&g.table>-1)claimants.push(g);});
+ if(state.table>-1&&state.id&&state.saved){var me=myPerson();me.table=state.table;me.seat=state.seat;me.joinedAt=state.joinedAt||now;me.orders=state.orders;claimants.push(me);}
+ claimants.sort(function(a,b){return (a.joinedAt||0)-(b.joinedAt||0);});
+ var ownPlaced=false;
+ claimants.forEach(function(g){
+  if(g.table<0||g.table>3||g.seat<0||g.seat>3)return;
+  if(tables[g.table].seats[g.seat])return;
+  tables[g.table].seats[g.seat]=g;
+  if(g.orders&&g.orders.length)tableFood[g.table+'-'+g.seat]=g.orders.slice(0,3);
+  if(g.uid===myUid)ownPlaced=true;
+ });
+ if(state.table>-1&&state.id&&state.saved&&!ownPlaced){
+  var free=tables[state.table].seats.indexOf(null);
+  if(free>-1){state.seat=free;state.joinedAt=now;tables[state.table].seats[free]=myPerson();
+   if(state.orders.length)tableFood[state.table+'-'+free]=state.orders.slice(0,3);
+   toast('Seat taken — moved you to seat '+(free+1)+'.');publishPresence();
+  }else{state.table=-1;state.seat=-1;toast('That table just filled.');publishPresence();}
+ }
+}
+function rtHandle(topic,payload){
+ var parts=topic.split('/'),kind=parts[2];
+ if(kind==='presence'){
+  var uid=parts[3];if(uid===myUid)return;
+  if(!payload){delete remoteGuests[uid];rebuildTables();renderAll();return;}
+  try{var g=JSON.parse(payload);}catch(e){return;}
+  if(!g||!g.id||Date.now()-g.ts>20000)return;
+  g.uid=uid;remoteGuests[uid]=g;rebuildTables();renderAll();
+ }else if(kind==='chat'){
+  var ti=parseInt(parts[3],10);if(!(ti>=0&&ti<=3))return;
+  try{var m=JSON.parse(payload);}catch(e){return;}
+  if(!m||!m.person||m.person.uid===myUid||typeof m.text!=='string')return;
+  if(pushChat(ti,m.person,m.text.slice(0,200),m.mid)&&state.table===ti)renderChat();
+ }else if(kind==='typing'){
+  try{var t=JSON.parse(payload);}catch(e){return;}
+  if(!t||t.uid===myUid)return;
+  setTyping(t.uid,!!t.on);
+  if(t.on)setTimeout(function(){setTyping(t.uid,false);},3000);
+ }
+}
+setInterval(publishPresence,4000);
+setInterval(function(){
+ var now=Date.now(),changed=false;
+ Object.keys(remoteGuests).forEach(function(uid){if(now-remoteGuests[uid].ts>15000){delete remoteGuests[uid];changed=true;}});
+ if(changed){rebuildTables();renderAll();}
+},3000);
+window.addEventListener('beforeunload',function(){rtPublish(RT_TOPIC+'presence/'+myUid,'',true);});
+document.addEventListener('visibilitychange',function(){if(!document.hidden)publishPresence();});
+RT_BROKERS.forEach(rtConnectOne);
 renderMenu();renderAll();
 </script>
 <script>
